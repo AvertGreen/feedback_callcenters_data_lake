@@ -1,0 +1,307 @@
+{
+  "paragraphs": [
+    {
+      "text": "%md\n# Feedback Call Centers — регулярная выгрузка\n\nПайплайн читает таблицы `resultsmanagement.feedback_*` из Hadoop data lake (Hive),\nсобирает витрину обращений и пишет **Parquet** (+ опционально **CSV** `;` / UTF-8).\n\n**Среда:** только прод (Zeppelin / Cubespark). Локально — разработка без доступа к БД.\n\n## Порядок работы\n1. Параграф **Config** — период и пути\n2. **Discovery** — один раз сверить схему, поправить маппинг\n3. **Export** — сборка и запись\n4. Cron / Zeppelin cron — регулярный запуск\n",
+      "user": "anonymous",
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "python",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorHide": false,
+        "results": {},
+        "enabled": true,
+        "title": "README",
+        "editorMode": "ace/mode/python"
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "jobName": "paragraph_afd3de91d06a4f35",
+      "id": "e926b5125f914036",
+      "dateCreated": "2026-07-23T00:00:00+0000",
+      "status": "READY",
+      "progressUpdateIntervalMs": 500
+    },
+    {
+      "text": "%pyspark\nfrom datetime import datetime, timedelta\n\n# === параметры регулярной выгрузки ===\nSCHEMA = \"resultsmanagement\"\nPART_CURRENT = \"9999-12\"          # актуальная партиция (как в Hue)\nEXTRA_PARTS = []                  # напр. [\"2025-05\", \"2023-05\"]\n\n# период: по умолчанию прошлый полный месяц\ntoday = datetime.now().date()\nfirst_this_month = today.replace(day=1)\nlast_prev_month = first_this_month - timedelta(days=1)\nfirst_prev_month = last_prev_month.replace(day=1)\n\nDATE_FROM = first_prev_month.strftime(\"%Y-%m-%d\")\nDATE_TO = last_prev_month.strftime(\"%Y-%m-%d\")\n# DATE_FROM, DATE_TO = \"2026-01-01\", \"2026-06-30\"  # ручной период\n\nOUTPUT_BASE = \"/user/data/feedback_callcenters/exports\"\nWRITE_CSV = True\nCSV_SEP = \";\"\nRUN_DATE = datetime.now().strftime(\"%Y-%m-%d\")\n\nprint(\"DATE_FROM\", DATE_FROM)\nprint(\"DATE_TO\", DATE_TO)\nprint(\"OUTPUT\", f\"{OUTPUT_BASE}/dt={RUN_DATE}\")\n",
+      "user": "anonymous",
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "python",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorHide": false,
+        "results": {},
+        "enabled": true,
+        "title": "Config",
+        "editorMode": "ace/mode/python"
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "jobName": "paragraph_d4992ca8af074919",
+      "id": "45c7fa4b93fd4bb7",
+      "dateCreated": "2026-07-23T00:00:00+0000",
+      "status": "READY",
+      "progressUpdateIntervalMs": 500
+    },
+    {
+      "text": "%pyspark\n# Discovery: схемы всех таблиц Feedback (запускать при первом внедрении / после изменений DDL)\nTABLES = [\n    \"feedback_Tickets\",\n    \"feedback_CallCenters\",\n    \"feedback_ContactTitles\",\n    \"feedback_CorrectActionStatuses\",\n    \"feedback_CorrectActionTypes\",\n    \"feedback_Doctors\",\n    \"feedback_Employees\",\n    \"feedback_Origins\",\n    \"feedback_ProblemSources\",\n    \"feedback_SpecialMarks\",\n    \"feedback_Statuses\",\n    \"feedback_Subjects\",\n    \"feedback_Subtopics\",\n    \"feedback_TicketDecisions\",\n    \"feedback_TicketProblemSources\",\n    \"feedback_TicketRepeatReasons\",\n    \"feedback_TicketResponseTypes\",\n    \"feedback_TicketsContactOffices\",\n    \"feedback_TicketsEmployees\",\n    \"feedback_TicketSpecialMarks\",\n    \"feedback_TicketsProducts\",\n    \"feedback_TicketSubtopics\",\n]\n\nfor t in TABLES:\n    print(\"=\" * 80)\n    print(t)\n    spark.sql(f\"DESCRIBE `{SCHEMA}`.`{t}`\").show(300, truncate=False)\n",
+      "user": "anonymous",
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "python",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorHide": false,
+        "results": {},
+        "enabled": true,
+        "title": "Discovery DESCRIBE",
+        "editorMode": "ace/mode/python"
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "jobName": "paragraph_6bef0c2d5abd4b59",
+      "id": "9772285601aa4285",
+      "dateCreated": "2026-07-23T00:00:00+0000",
+      "status": "READY",
+      "progressUpdateIntervalMs": 500
+    },
+    {
+      "text": "%sql\n-- smoke-test справочника КЦ (паттерн из Hue)\nSELECT *\nFROM resultsmanagement.feedback_CallCenters\nWHERE part_end_month = '9999-12'\nLIMIT 20\n",
+      "user": "anonymous",
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "python",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorHide": false,
+        "results": {},
+        "enabled": true,
+        "title": "Smoke CallCenters",
+        "editorMode": "ace/mode/python"
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "jobName": "paragraph_29f5cb0afef04673",
+      "id": "bbb13afc97924b90",
+      "dateCreated": "2026-07-23T00:00:00+0000",
+      "status": "READY",
+      "progressUpdateIntervalMs": 500
+    },
+    {
+      "text": "%pyspark\n# Загрузка кода пайплайна из репозитория на кластере.\nimport sys\nREPO_ON_CLUSTER = \"/opt/feedback_callcenters_data_lake\"  # поменять на фактический путь\nif REPO_ON_CLUSTER not in sys.path:\n    sys.path.insert(0, f\"{REPO_ON_CLUSTER}/src\")\n\ntry:\n    from feedback_export.pipeline import print_schemas, run_pipeline, build_export, write_export\n    print(\"feedback_export imported OK\")\nexcept Exception as e:\n    print(\"Import failed (ожидаемо, если пакет ещё не задеплоен):\", e)\n    print(\"Используйте параграф Export inline SQL.\")\n",
+      "user": "anonymous",
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "python",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorHide": false,
+        "results": {},
+        "enabled": true,
+        "title": "Import package",
+        "editorMode": "ace/mode/python"
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "jobName": "paragraph_c6eddbbd56f84ae7",
+      "id": "471b0b1e01514b55",
+      "dateCreated": "2026-07-23T00:00:00+0000",
+      "status": "READY",
+      "progressUpdateIntervalMs": 500
+    },
+    {
+      "text": "%pyspark\n# Smoke через SQL на ключевых полях. Полный SELECT — sql/02_export_tickets.sql\n\nsql = f'''\nWITH tickets AS (\n  SELECT *\n  FROM {SCHEMA}.feedback_Tickets\n  WHERE part_end_month = '{PART_CURRENT}'\n    AND to_date(RegistrationDate) BETWEEN to_date('{DATE_FROM}') AND to_date('{DATE_TO}')\n)\nSELECT\n  t.Number AS `Номер обращения`,\n  CASE WHEN t.ParentTicketId IS NULL THEN 'Первичное' ELSE 'Повторное' END AS `Первичное обращение`,\n  t.RegistrationDate AS `Дата регистрации`,\n  t.CloseDate AS `Дата закрытия отзыва`,\n  t.ContactId AS `Contact ID`\nFROM tickets t\nLIMIT 100\n'''\n\ndf_smoke = spark.sql(sql)\ndf_smoke.show(20, truncate=40)\nprint(\"smoke rows:\", df_smoke.count())\n",
+      "user": "anonymous",
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "python",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorHide": false,
+        "results": {},
+        "enabled": true,
+        "title": "Export SQL smoke",
+        "editorMode": "ace/mode/python"
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "jobName": "paragraph_8336ccac320a4802",
+      "id": "ecfad05ceb5c40b3",
+      "dateCreated": "2026-07-23T00:00:00+0000",
+      "status": "READY",
+      "progressUpdateIntervalMs": 500
+    },
+    {
+      "text": "%pyspark\n# Полный экспорт через Python-пакет (включить после деплоя src на кластер)\nfrom feedback_export.pipeline import run_pipeline\n\nresult = run_pipeline(\n    spark,\n    date_from=DATE_FROM,\n    date_to=DATE_TO,\n    base_path=OUTPUT_BASE,\n    part_cur=PART_CURRENT,\n    extra_parts=EXTRA_PARTS,\n    write_csv=WRITE_CSV,\n    run_date=RUN_DATE,\n)\nprint(result)\n",
+      "user": "anonymous",
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "python",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorHide": false,
+        "results": {},
+        "enabled": false,
+        "title": "Export package",
+        "editorMode": "ace/mode/python"
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "jobName": "paragraph_43277c383aa542d4",
+      "id": "a4ab46baf6ec4301",
+      "dateCreated": "2026-07-23T00:00:00+0000",
+      "status": "READY",
+      "progressUpdateIntervalMs": 500
+    },
+    {
+      "text": "%pyspark\n# Self-contained выгрузка (базовый набор колонок).\n# После Discovery расширьте SELECT до полного списка из docs/export_columns.md\n# или подставьте sql/02_export_tickets.sql.\n\npart_pred_t = \" OR \".join([f\"t.part_end_month = '{p}'\" for p in [PART_CURRENT] + EXTRA_PARTS])\n\ndef part_pred(alias):\n    return \" OR \".join([f\"{alias}.part_end_month = '{p}'\" for p in [PART_CURRENT] + EXTRA_PARTS])\n\nexport_sql = f'''\nSELECT\n  t.Number                                                      AS `Номер обращения`,\n  CASE WHEN t.ParentTicketId IS NULL THEN 'Первичное' ELSE 'Повторное' END AS `Первичное обращение`,\n  rr.Name                                                       AS `Причина повторного обращения`,\n  o.Name                                                        AS `Канал поступления обращения`,\n  subj.Name                                                     AS `Тема`,\n  cc.Name                                                       AS `Площадка КЦ`,\n  date_format(t.RegistrationDate, 'dd.MM.yyyy')                 AS `Дата регистрации`,\n  subj.Name                                                     AS `Категория отзыва`,\n  s.Name                                                        AS `Статус обращения`,\n  rt.Name                                                       AS `Способ ответа`,\n  t.ContactId                                                   AS `Contact ID`,\n  t.PatientFullName                                             AS `Пациент - ФИО`,\n  date_format(t.PatientBirthDate, 'dd.MM.yyyy')                 AS `Дата рождения`,\n  t.PatientGender                                               AS `Пол`,\n  t.PatientPhone                                                AS `Контактный телефон`,\n  t.PatientEmail                                                AS `Email`,\n  date_format(t.IncidentDate, 'dd.MM.yyyy')                     AS `Дата инцидента`,\n  date_format(t.CloseDate, 'dd.MM.yyyy')                        AS `Дата закрытия отзыва`,\n  datediff(t.CloseDate, t.RegistrationDate)                     AS `Общий срок с момента получения до момента закрытия`,\n  t.Body                                                        AS `Обращение`,\n  t.Essence                                                     AS `Суть обращения`,\n  t.InvestigationResults                                        AS `Итоги расследования`,\n  t.Findings                                                    AS `Выводы`,\n  t.Priority                                                    AS `Приоритет`,\n  t.Validity                                                    AS `Обоснованность`,\n  dec.Name                                                      AS `Решение по обращению`,\n  at.Name                                                       AS `Тип обращения`\nFROM {SCHEMA}.feedback_Tickets t\nLEFT JOIN {SCHEMA}.feedback_Subjects subj\n  ON t.SubjectId = subj.Id AND ({part_pred('subj')})\nLEFT JOIN {SCHEMA}.feedback_Statuses s\n  ON t.StatusId = s.Id AND ({part_pred('s')})\nLEFT JOIN {SCHEMA}.feedback_Origins o\n  ON t.OriginId = o.Id AND ({part_pred('o')})\nLEFT JOIN {SCHEMA}.feedback_CallCenters cc\n  ON t.CallCenterId = cc.Id AND ({part_pred('cc')})\nLEFT JOIN {SCHEMA}.feedback_TicketResponseTypes rt\n  ON t.ResponseTypeId = rt.Id AND ({part_pred('rt')})\nLEFT JOIN {SCHEMA}.feedback_TicketDecisions dec\n  ON t.DecisionId = dec.Id AND ({part_pred('dec')})\nLEFT JOIN {SCHEMA}.feedback_CorrectActionTypes at\n  ON t.ActionTypeId = at.Id AND ({part_pred('at')})\nLEFT JOIN {SCHEMA}.feedback_TicketRepeatReasons rr\n  ON rr.TicketId = t.Id AND ({part_pred('rr')})\nWHERE ({part_pred_t})\n  AND to_date(t.RegistrationDate) BETWEEN to_date('{DATE_FROM}') AND to_date('{DATE_TO}')\n'''\n\ndf = spark.sql(export_sql)\nprint(\"rows:\", df.count())\ndf.printSchema()\n\nout_dir = f\"{OUTPUT_BASE}/dt={RUN_DATE}\"\nparquet_path = f\"{out_dir}/parquet\"\ncsv_path = f\"{out_dir}/csv\"\n\ndf.coalesce(1).write.mode(\"overwrite\").parquet(parquet_path)\nif WRITE_CSV:\n    (df.coalesce(1)\n       .write.mode(\"overwrite\")\n       .option(\"header\", \"true\")\n       .option(\"sep\", CSV_SEP)\n       .option(\"encoding\", \"UTF-8\")\n       .option(\"quoteAll\", \"true\")\n       .csv(csv_path))\n\nprint(\"written:\", out_dir)\n",
+      "user": "anonymous",
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "python",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorHide": false,
+        "results": {},
+        "enabled": true,
+        "title": "Export inline SQL",
+        "editorMode": "ace/mode/python"
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "jobName": "paragraph_7c0f24f5d4684735",
+      "id": "426f2eb49b1341f5",
+      "dateCreated": "2026-07-23T00:00:00+0000",
+      "status": "READY",
+      "progressUpdateIntervalMs": 500
+    },
+    {
+      "text": "%sh\n# Опционально: склеить part-*.csv в один файл с BOM (utf-8-sig) для Excel\n# OUT=/user/data/feedback_callcenters/exports/dt=YYYY-MM-DD/csv\n# hdfs dfs -cat ${OUT}/part-*.csv | (printf '\\xEF\\xBB\\xBF'; cat) | hdfs dfs -put -f - ${OUT}/feedback_tickets_utf8sig.csv\necho \"CSV BOM merge: раскомментируйте команды выше под ваш OUT path\"\n",
+      "user": "anonymous",
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "python",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorHide": false,
+        "results": {},
+        "enabled": true,
+        "title": "CSV utf-8-sig (optional)",
+        "editorMode": "ace/mode/python"
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "jobName": "paragraph_47ffc6733a304aaa",
+      "id": "40afdfd4fbf74ff8",
+      "dateCreated": "2026-07-23T00:00:00+0000",
+      "status": "READY",
+      "progressUpdateIntervalMs": 500
+    },
+    {
+      "text": "%md\n## Регулярный запуск\n\nВ Zeppelin: **Note → Cron schedule**, например `0 6 1 * *` (1-е число месяца, 06:00).\n\nЛибо Oozie / Airflow: выполнять noteId этого ноутбука.\n\n### Чеклист перед продом\n- [ ] Discovery: DESCRIBE сверены с `config/column_mapping.yaml`\n- [ ] Имена FK / ролей офисов и сотрудников поправлены\n- [ ] Путь `OUTPUT_BASE` согласован с владельцами HDFS\n- [ ] Права на чтение `resultsmanagement.feedback_*`\n- [ ] Smoke на 1 месяц совпал с эталонной выгрузкой\n",
+      "user": "anonymous",
+      "config": {
+        "tableHide": false,
+        "editorSetting": {
+          "language": "python",
+          "editOnDblClick": false,
+          "completionKey": "TAB",
+          "completionSupport": true
+        },
+        "colWidth": 12,
+        "editorHide": false,
+        "results": {},
+        "enabled": true,
+        "title": "Ops",
+        "editorMode": "ace/mode/python"
+      },
+      "settings": {
+        "params": {},
+        "forms": {}
+      },
+      "apps": [],
+      "jobName": "paragraph_f7ea71ee992046bd",
+      "id": "26debde6718b41c7",
+      "dateCreated": "2026-07-23T00:00:00+0000",
+      "status": "READY",
+      "progressUpdateIntervalMs": 500
+    }
+  ],
+  "name": "feedback_callcenters_export",
+  "id": "ee1fd77206fe47c9",
+  "defaultInterpreterGroup": "spark",
+  "version": "0.10.1",
+  "noteParams": {},
+  "noteForms": {},
+  "angularObjects": {},
+  "config": {
+    "isZanataEnabled": false,
+    "looknfeel": "default",
+    "personalizedMode": "disabled"
+  },
+  "info": {}
+}

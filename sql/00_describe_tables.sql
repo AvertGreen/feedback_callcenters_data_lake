@@ -1,0 +1,25 @@
+-- Discovery: список колонок всех таблиц Feedback
+-- Запускать в Hue / Zeppelin (%sql / %hive) перед финализацией маппинга
+
+DESCRIBE resultsmanagement.feedback_Tickets;
+DESCRIBE resultsmanagement.feedback_CallCenters;
+DESCRIBE resultsmanagement.feedback_ContactTitles;
+DESCRIBE resultsmanagement.feedback_CorrectActionStatuses;
+DESCRIBE resultsmanagement.feedback_CorrectActionTypes;
+DESCRIBE resultsmanagement.feedback_Doctors;
+DESCRIBE resultsmanagement.feedback_Employees;
+DESCRIBE resultsmanagement.feedback_Origins;
+DESCRIBE resultsmanagement.feedback_ProblemSources;
+DESCRIBE resultsmanagement.feedback_SpecialMarks;
+DESCRIBE resultsmanagement.feedback_Statuses;
+DESCRIBE resultsmanagement.feedback_Subjects;
+DESCRIBE resultsmanagement.feedback_Subtopics;
+DESCRIBE resultsmanagement.feedback_TicketDecisions;
+DESCRIBE resultsmanagement.feedback_TicketProblemSources;
+DESCRIBE resultsmanagement.feedback_TicketRepeatReasons;
+DESCRIBE resultsmanagement.feedback_TicketResponseTypes;
+DESCRIBE resultsmanagement.feedback_TicketsContactOffices;
+DESCRIBE resultsmanagement.feedback_TicketsEmployees;
+DESCRIBE resultsmanagement.feedback_TicketSpecialMarks;
+DESCRIBE resultsmanagement.feedback_TicketsProducts;
+DESCRIBE resultsmanagement.feedback_TicketSubtopics;

@@ -1,0 +1,369 @@
+# Маппинг бизнес-колонок выгрузки → таблицы / поля data lake
+#
+# ВАЖНО: имена технических колонок — рабочие гипотезы по naming convention
+# (PascalCase, типичный для реплик MS SQL → Hive). Перед продом обязательно
+# прогнать параграф Discovery в Zeppelin-ноутбуке и поправить этот файл.
+#
+# Статус: draft | confirmed
+# status у каждой строки: draft — требует проверки DESCRIBE
+
+columns:
+  - business_name: "Номер обращения"
+    technical: "t.Number"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Первичное обращение"
+    technical: "CASE WHEN t.ParentTicketId IS NULL THEN 'Первичное' ELSE 'Повторное' END"
+    tables: [feedback_Tickets]
+    status: draft
+    notes: "Альтернатива: отдельный флаг IsPrimary / IsRepeated"
+
+  - business_name: "Причина повторного обращения"
+    technical: "rr.Name"
+    tables: [feedback_TicketRepeatReasons]
+    status: draft
+
+  - business_name: "Канал поступления обращения"
+    technical: "o.Name"
+    tables: [feedback_Origins]
+    status: draft
+
+  - business_name: "Тема"
+    technical: "subj.Name"
+    tables: [feedback_Subjects]
+    status: draft
+
+  - business_name: "Офис Инициатор"
+    technical: "co_init.OfficeName"
+    tables: [feedback_TicketsContactOffices]
+    status: draft
+    notes: "Роль офиса (инициатор / целевой) — уточнить по Role / IsInitiator"
+
+  - business_name: "Агломерация Офис Инициатор"
+    technical: "co_init.Agglomeration"
+    tables: [feedback_TicketsContactOffices]
+    status: draft
+
+  - business_name: "Тип собственности Офис Инициатор"
+    technical: "co_init.OwnershipType"
+    tables: [feedback_TicketsContactOffices]
+    status: draft
+
+  - business_name: "Площадка КЦ"
+    technical: "cc.Name"
+    tables: [feedback_CallCenters]
+    status: draft
+
+  - business_name: "Дата регистрации"
+    technical: "t.RegistrationDate"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Категория отзыва"
+    technical: "subj.Name"
+    tables: [feedback_Subjects]
+    status: draft
+    notes: "В примере совпадает с тематикой; возможно отдельное поле Category"
+
+  - business_name: "Подкатегория отзыва"
+    technical: "st.Name"
+    tables: [feedback_Subtopics, feedback_TicketSubtopics]
+    status: draft
+
+  - business_name: "Код подразделения по BOI"
+    technical: "co_target.BoiCode"
+    tables: [feedback_TicketsContactOffices]
+    status: draft
+
+  - business_name: "Офис, на который поступило обращение"
+    technical: "co_target.OfficeName"
+    tables: [feedback_TicketsContactOffices]
+    status: draft
+
+  - business_name: "Агломерация Офис, на который поступило обращение"
+    technical: "co_target.Agglomeration"
+    tables: [feedback_TicketsContactOffices]
+    status: draft
+
+  - business_name: "Тип собственности Офис, на который поступило обращение"
+    technical: "co_target.OwnershipType"
+    tables: [feedback_TicketsContactOffices]
+    status: draft
+
+  - business_name: "Куратор МО"
+    technical: "emp_curator.FullName"
+    tables: [feedback_Employees, feedback_TicketsEmployees]
+    status: draft
+    notes: "Фильтр роли сотрудника = куратор"
+
+  - business_name: "Ответственный сотрудник"
+    technical: "emp_resp.FullName"
+    tables: [feedback_Employees, feedback_TicketsEmployees]
+    status: draft
+
+  - business_name: "Ответственный"
+    technical: "emp_owner.FullName"
+    tables: [feedback_Employees]
+    status: draft
+
+  - business_name: "Врач"
+    technical: "d.FullName"
+    tables: [feedback_Doctors]
+    status: draft
+
+  - business_name: "Обращение"
+    technical: "t.Body"
+    tables: [feedback_Tickets]
+    status: draft
+    notes: "Полный текст обращения / HTML / structured body"
+
+  - business_name: "Артикул продукта"
+    technical: "tp.Article"
+    tables: [feedback_TicketsProducts]
+    status: draft
+
+  - business_name: "Ответ пациенту, дата"
+    technical: "t.PatientResponseDate"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Заключение"
+    technical: "t.Conclusion"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Дата закрытия отзыва"
+    technical: "t.CloseDate"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Общий срок с момента получения до момента закрытия"
+    technical: "datediff(t.CloseDate, t.RegistrationDate)"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Сотрудник, на которого оставлен отзыв"
+    technical: "emp_review.FullName"
+    tables: [feedback_Employees, feedback_TicketsEmployees]
+    status: draft
+
+  - business_name: "Суть обращения"
+    technical: "t.Essence"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Итоги расследования"
+    technical: "t.InvestigationResults"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Выводы"
+    technical: "t.Findings"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Причины возврата (за чей счет)"
+    technical: "t.ReturnReason"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Баллы МО"
+    technical: "t.MoPoints"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Баллы СОТР"
+    technical: "t.EmployeePoints"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Удовлетворенность пациента"
+    technical: "t.PatientSatisfaction"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Статус обращения"
+    technical: "s.Name"
+    tables: [feedback_Statuses]
+    status: draft
+
+  - business_name: "Способ ответа"
+    technical: "rt.Name"
+    tables: [feedback_TicketResponseTypes]
+    status: draft
+
+  - business_name: "Contact ID"
+    technical: "t.ContactId"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Пациент - ФИО"
+    technical: "t.PatientFullName"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Дата рождения"
+    technical: "t.PatientBirthDate"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Пол"
+    technical: "t.PatientGender"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Контактный телефон"
+    technical: "t.PatientPhone"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Email"
+    technical: "t.PatientEmail"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Ответить в срок до"
+    technical: "t.ResponseDeadline"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Дата инцидента"
+    technical: "t.IncidentDate"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "ФИО контактного лица"
+    technical: "t.ContactPersonFullName"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "ИНЗ"
+    technical: "t.Inz"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Дата ИНЗ"
+    technical: "t.InzDate"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "ИНЗ 2"
+    technical: "t.Inz2"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Дата ИНЗ 2"
+    technical: "t.Inz2Date"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Связанное обращение"
+    technical: "t.RelatedTicketNumber"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Стандартное обращение"
+    technical: "t.IsStandard"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Обоснованность"
+    technical: "t.Validity"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Решение по обращению"
+    technical: "td.Name"
+    tables: [feedback_TicketDecisions]
+    status: draft
+
+  - business_name: "Источник проблемы"
+    technical: "ps.Name"
+    tables: [feedback_ProblemSources, feedback_TicketProblemSources]
+    status: draft
+
+  - business_name: "Приоритет"
+    technical: "t.Priority"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Тип обращения"
+    technical: "cat.Name"
+    tables: [feedback_CorrectActionTypes]
+    status: draft
+
+  - business_name: "Дополнительная информация"
+    technical: "t.AdditionalInfo"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Возврат (сумма, руб.)"
+    technical: "t.RefundAmount"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Бонусы (сумма)"
+    technical: "t.BonusAmount"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Номер дисконтной карты"
+    technical: "t.DiscountCardNumber"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Дата поступления"
+    technical: "t.ReceivedDate"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Бесплатная пересдача"
+    technical: "t.FreeRetake"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Срок действия (бонусы)"
+    technical: "t.BonusValidUntil"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Бонусы вместо возврата (сумма)"
+    technical: "t.BonusInsteadOfRefund"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Возврат доп. расходов (сумма, руб.)"
+    technical: "t.ExtraExpensesRefund"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Размер дисконтной карты"
+    technical: "t.DiscountCardSize"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Купон"
+    technical: "t.Coupon"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Номинал купона (руб.)"
+    technical: "t.CouponNominal"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Госпитализация"
+    technical: "t.Hospitalization"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Риск здоровья ребенка"
+    technical: "t.ChildHealthRisk"
+    tables: [feedback_Tickets]
+    status: draft
+
+  - business_name: "Угроза обращения в гос. органы"
+    technical: "t.GovAppealThreat"
+    tables: [feedback_Tickets]
+    status: draft

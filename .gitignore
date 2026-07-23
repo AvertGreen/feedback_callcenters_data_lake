@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.env
+.env.*
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Data outputs (local drafts)
+data/output/
+*.parquet
+*.csv
+!docs/examples/**
+
+# Spark / Zeppelin local
+metastore_db/
+derby.log
+spark-warehouse/
+.zeppelin/
+
+# Secrets
+credentials*
+*secret*
+*.pem
+*.key

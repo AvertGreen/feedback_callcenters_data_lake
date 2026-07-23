@@ -1,0 +1,53 @@
+# Конфигурация пайплайна выгрузки Feedback Call Centers
+# Локальная среда — только разработка. Исполнение — в продовом Zeppelin / Cubespark.
+
+schema: resultsmanagement
+
+# Партиционирование data lake (Hive).
+# part_end_month = '9999-12' — актуальная (открытая) партиция справочников / SCD.
+partition:
+  current: "9999-12"
+  # Доп. исторические партиции при необходимости (YYYY-MM):
+  extra: []
+
+# Период выгрузки тикетов (включительно). Переопределяется в ноутбуке.
+export:
+  date_from: "2026-01-01"
+  date_to: "2026-12-31"
+  # Поле даты фильтрации в feedback_Tickets (уточнить после DESCRIBE)
+  date_column: "RegistrationDate"
+
+# Выход
+output:
+  base_path: "/user/data/feedback_callcenters/exports"
+  # Итоговый путь: {base_path}/dt={run_date}/
+  format: parquet
+  write_csv: true
+  csv_sep: ";"
+  csv_encoding: "utf-8-sig"
+  coalesce_partitions: 1
+
+# Имена таблиц в Hive (без схемы)
+tables:
+  tickets: feedback_Tickets
+  call_centers: feedback_CallCenters
+  contact_titles: feedback_ContactTitles
+  correct_action_statuses: feedback_CorrectActionStatuses
+  correct_action_types: feedback_CorrectActionTypes
+  doctors: feedback_Doctors
+  employees: feedback_Employees
+  origins: feedback_Origins
+  problem_sources: feedback_ProblemSources
+  special_marks: feedback_SpecialMarks
+  statuses: feedback_Statuses
+  subjects: feedback_Subjects
+  subtopics: feedback_Subtopics
+  ticket_decisions: feedback_TicketDecisions
+  ticket_problem_sources: feedback_TicketProblemSources
+  ticket_repeat_reasons: feedback_TicketRepeatReasons
+  ticket_response_types: feedback_TicketResponseTypes
+  tickets_contact_offices: feedback_TicketsContactOffices
+  tickets_employees: feedback_TicketsEmployees
+  ticket_special_marks: feedback_TicketSpecialMarks
+  tickets_products: feedback_TicketsProducts
+  ticket_subtopics: feedback_TicketSubtopics
